@@ -22,7 +22,7 @@ Logiciel de gestion en ligne (SaaS) pour les **maquis et restaurants en Côte d'
 
 ## Fonctionnalités actuelles
 
-- **Comptes** : inscription d'un établissement (30 jours d'essai), connexion par numéro de téléphone.
+- **Comptes** : le patron crée son maquis seul (« Essayer gratuitement ») ou demande qu'on l'appelle ; 30 jours d'essai ; connexion par numéro de téléphone.
 - **Rôles** : `owner`, `manager`, `cashier`, `server`, plus un Super Admin de la plateforme.
 - **Tables et zones** : plan des tables avec leur statut (libre, occupée, en attente de paiement).
 - **Commandes** : sur place ou à emporter, notes par article, envoi en cuisine, contrôle du stock.
@@ -169,7 +169,7 @@ Ces problèmes ont été relevés lors de la revue de code et **ne sont pas enco
 
 **Fiabilité**
 - [x] Transactions et verrous (`lockForUpdate`) sur l'ajout et le retrait d'article, le paiement, ainsi que l'ouverture et la clôture de caisse. Les refus métier passent par `App\Exceptions\BusinessRuleException`, dont le message est affiché à l'utilisateur.
-- [x] L'inscription libre (`Register`) a été supprimée. La création « maquis + propriétaire » (`App\Actions\CreateRestaurantWithOwner`) se fait dans une transaction.
+- [x] L'ancienne inscription libre (`Register`) a été supprimée, puis remplacée par `SignupForm` (voir « Ouverture des comptes »). La création « maquis + propriétaire » (`App\Actions\CreateRestaurantWithOwner`) se fait dans une transaction.
 - [x] `removeItem` remet le stock à jour. Une commande à l'encaissement ou payée ne peut plus être modifiée.
 - [x] Numéro de commande dérivé de l'ID (`CMD-00042`) : aucun doublon possible.
 - [x] Une seule caisse ouverte à la fois, et une caisse ne se clôture qu'une fois.
@@ -189,8 +189,16 @@ Ces problèmes ont été relevés lors de la revue de code et **ne sont pas enco
 
 Ces choix ont été validés et servent de référence pour le développement.
 
-### Ouverture des comptes : gérée par la plateforme
-Pas d'inscription libre.
+### Ouverture des comptes : deux portes d'entrée
+**A. « Essayer gratuitement » (`/essai-gratuit`, `App\Livewire\SignupForm`)** : le patron crée seul son maquis.
+- Il donne son prénom, son nom, son numéro (son identifiant), le nom et le type de l'établissement, choisit son mot de passe et accepte les conditions sur le même écran : pas de mot de passe provisoire ni d'écran `/conditions/accepter`.
+- Il est connecté tout de suite et arrive sur le guide « Pour bien démarrer ». Essai de `Restaurant::DEFAULT_TRIAL_DAYS` jours, première formule active.
+- Protections : champ piège anti-robot, 3 comptes par heure et par connexion internet, un seul compte par numéro. Une demande de démo en attente pour ce numéro passe en « Client créé ».
+- `restaurants.signup_source = 'self'` (`'admin'` sinon). Le Super Admin les retrouve dans **« Nouveaux inscrits »** (page Établissements) : appeler, WhatsApp avec un message prêt, avancement (produits, ventes, équipe, guide), résultat de l'appel (`prospect_status` : Intéressé, À rappeler, Pas intéressé) et une note. « Supprimer » n'apparaît qu'après « Pas intéressé », et jamais pour un maquis qui a payé.
+- **Nettoyage automatique** (`restaurants:prune-abandoned`, chaque jour à 4 h) : un inscrit seul encore en essai, dont l'essai est fini depuis plus de `Restaurant::ABANDONED_DELETE_DAYS` jours (30), jamais payé et pas marqué « Intéressé » est effacé avec ses photos. Le Super Admin voit « Sera effacé automatiquement le … » une semaine avant. `--dry-run` montre la liste sans rien effacer. Les maquis créés par le Super Admin ne sont jamais effacés ainsi.
+- Le Super Admin peut **fermer** cette porte (Réglages de la plateforme) : le site ne propose alors que la demande de démo.
+
+**B. « Je préfère qu'on m'appelle » (`/demande-demo`)** : la plateforme ouvre le compte.
 1. Le **Super Admin** crée l'espace du maquis (nom, téléphone, commune, formule, fin d'essai) et le compte du **patron**.
 2. Le patron reçoit ses accès (mot de passe provisoire ou lien par SMS/WhatsApp) et doit **changer son mot de passe à la première connexion**.
 3. Le patron crée son personnel selon ses besoins : personne, une seule gérante, ou une équipe complète. Seul le patron crée des gérants. Un gérant ne crée que des serveurs et des caissiers.
@@ -200,7 +208,7 @@ Mis en place :
   - **par e-mail** si `PLATFORM_ALERT_EMAIL` est rempli et qu'un serveur d'envoi est configuré (`MAIL_*`) ;
   - **par WhatsApp** si `PLATFORM_ALERT_WHATSAPP` est rempli et l'API Meta configurée. Modèle **`nouvelle_demande`** (catégorie Utilitaire) : `Nouvelle demande de démo : {{1}} ({{2}}). Téléphone : {{3}} · Commune : {{4}} · Message : {{5}}` ;
   - **dans l'application** : un bouton « 🔔 N nouvelles demandes de démo » dans le bandeau Super Admin, sans aucune configuration.
-- **`/demande-demo`** : le prospect laisse son nom, son maquis, son numéro et sa commune. Protections : champ piège anti-robot, 3 demandes par heure et par IP, pas de doublon pour un même numéro. `/register` redirige vers cette page.
+- **`/demande-demo`** : le prospect laisse son nom, son maquis, son numéro et sa commune. Protections : champ piège anti-robot, 3 demandes par heure et par IP, pas de doublon pour un même numéro. `/register` redirige vers `/essai-gratuit` (ou ici si l'inscription libre est fermée).
 - **Super Admin → Établissements** : les demandes en attente s'affichent en haut (appel, WhatsApp, « Contacté », « Sans suite »). « Créer le maquis » ouvre le formulaire pré-rempli.
 - **Super Admin → + Nouveau maquis** : le maquis et le patron sont créés ensemble, avec un mot de passe provisoire facile à dicter (`Kp7m-Wx3r`) et un message WhatsApp prêt à envoyer.
 - **Première connexion** : l'écran `/mot-de-passe` est obligatoire tant que le mot de passe provisoire n'est pas changé. La même règle s'applique au personnel dont le mot de passe a été fixé par le patron ou la gérante.

@@ -16,6 +16,9 @@ class PlatformSetting extends Model
     /** Numéro WhatsApp du service client (format 0700000000). */
     public const SUPPORT_WHATSAPP = 'support_whatsapp';
 
+    /** Inscription libre « Essayer gratuitement » ouverte ('1', par défaut) ou fermée ('0'). */
+    public const SELF_SIGNUP = 'self_signup';
+
     protected $primaryKey = 'key';
     public $incrementing = false;
     protected $keyType = 'string';

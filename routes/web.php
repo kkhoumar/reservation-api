@@ -26,9 +26,10 @@ use Illuminate\Support\Facades\Route;
 use App\Livewire\ProductsManage;
 
 Route::get('/', Landing::class)->middleware('guest')->name('landing');
-// Plus d'inscription libre : c'est le Super Admin qui crée les maquis
+// Deux portes d'entrée : le patron crée son compte seul, ou demande qu'on l'appelle
+Route::get('/essai-gratuit', \App\Livewire\SignupForm::class)->middleware('guest')->name('signup');
 Route::get('/demande-demo', DemoRequestForm::class)->middleware('guest')->name('demo.request');
-Route::redirect('/register', '/demande-demo', 301);
+Route::redirect('/register', '/essai-gratuit', 302);
 Route::get('/login', Login::class)->middleware('guest')->name('login');
 
 Route::post('/logout', function () {

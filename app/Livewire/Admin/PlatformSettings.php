@@ -27,6 +27,19 @@ class PlatformSettings extends Component
         $this->whatsapp = (string) PlatformSetting::read(PlatformSetting::SUPPORT_WHATSAPP, '');
     }
 
+    /** Ouvre ou ferme « Essayer gratuitement » (fermée : les visiteurs vont vers la demande de démo). */
+    public function toggleSignup(): void
+    {
+        $open = ! \App\Livewire\SignupForm::isOpen();
+        PlatformSetting::write(PlatformSetting::SELF_SIGNUP, $open ? '1' : '0');
+
+        \Illuminate\Support\Facades\Log::info('Super Admin : inscription libre ' . ($open ? 'ouverte' : 'fermée'), ['admin_id' => auth()->id()]);
+
+        \App\Support\Toast::success($open
+            ? 'Inscription libre ouverte : les patrons peuvent créer leur compte seuls.'
+            : 'Inscription libre fermée : les visiteurs sont envoyés vers la demande de démo.');
+    }
+
     public function save(): void
     {
         $this->whatsapp = User::normalizePhone($this->whatsapp);
@@ -49,6 +62,7 @@ class PlatformSettings extends Component
         return view('livewire.admin.platform-settings', [
             'testUrl' => SupportContact::whatsappUrl('Test du bouton WhatsApp de Maquis Express.'),
             'activeNumber' => SupportContact::whatsappNumber(),
+            'signupOpen' => \App\Livewire\SignupForm::isOpen(),
         ]);
     }
 }

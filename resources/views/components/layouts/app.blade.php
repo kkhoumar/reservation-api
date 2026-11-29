@@ -558,6 +558,12 @@
                     </div>
                     <div style="display: flex; gap: 8px; flex-wrap: wrap;">
                         @php $newDemos = \App\Models\DemoRequest::where('status', 'new')->count(); @endphp
+                        @php $newSignups = \App\Models\Restaurant::where('signup_source', 'self')->whereNull('prospect_status')->count(); @endphp
+                        @if ($newSignups > 0)
+                            <a href="{{ route('admin.restaurants') }}" class="btn btn-primary" style="padding: 7px 14px; font-size: 13px; text-decoration: none;">
+                                <x-icon name="bell" size="15" /> {{ $newSignups }} nouvel{{ $newSignups > 1 ? 's' : '' }} inscrit{{ $newSignups > 1 ? 's' : '' }} à appeler
+                            </a>
+                        @endif
                         @if ($newDemos > 0)
                             <a href="{{ route('admin.restaurants') }}" class="btn btn-primary" style="padding: 7px 14px; font-size: 13px; text-decoration: none;">
                                 <x-icon name="bell" size="15" /> {{ $newDemos }} nouvelle{{ $newDemos > 1 ? 's' : '' }} demande{{ $newDemos > 1 ? 's' : '' }} de démo

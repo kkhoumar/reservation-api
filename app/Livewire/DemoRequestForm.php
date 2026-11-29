@@ -10,8 +10,9 @@ use Livewire\Attributes\Layout;
 use Livewire\Component;
 
 /**
- * Remplace l'inscription libre : le prospect laisse ses coordonnées,
- * le Super Admin le rappelle et crée son maquis.
+ * « Je préfère qu'on m'appelle » : le prospect laisse ses coordonnées,
+ * le Super Admin le rappelle et crée son maquis avec lui.
+ * (Pour créer son compte seul : SignupForm, « Essayer gratuitement ».)
  */
 #[Layout('components.layouts.marketing')]
 class DemoRequestForm extends Component
@@ -122,6 +123,7 @@ class DemoRequestForm extends Component
             'types' => self::TYPES,
             'teamSizes' => self::TEAM_SIZES,
             'trialDays' => \App\Models\Restaurant::DEFAULT_TRIAL_DAYS,
+            'signupOpen' => SignupForm::isOpen(),
             'whatsappUrl' => $whatsapp
                 ? 'https://wa.me/225' . User::normalizePhone($whatsapp) . '?text=' . rawurlencode('Bonjour, je voudrais une démo de Maquis Express pour mon établissement.')
                 : null,

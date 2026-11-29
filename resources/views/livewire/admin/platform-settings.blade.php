@@ -9,6 +9,21 @@
 
     <x-flash />
 
+    <div class="card" style="max-width: 560px; margin-bottom: 16px;">
+        <h3 style="margin-top: 0;">Inscription libre « Essayer gratuitement »</h3>
+        <p style="font-size: 14px; color: var(--color-text-secondary); margin: 0 0 14px 0;">
+            Ouverte : les patrons créent leur compte seuls depuis le site, et vous les retrouvez dans « Nouveaux inscrits ».
+            Fermée : le site propose seulement la demande de démo.
+        </p>
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;">
+            <strong style="color: {{ $signupOpen ? 'var(--color-primary)' : 'var(--color-text-secondary)' }};">{{ $signupOpen ? 'Ouverte' : 'Fermée' }}</strong>
+            <button type="button" wire:click="toggleSignup"
+                    wire:confirm="{{ $signupOpen ? 'Fermer l\'inscription libre ? Les visiteurs pourront seulement demander une démo.' : 'Ouvrir l\'inscription libre ? Les patrons pourront créer leur compte seuls.' }}"
+                    data-confirm-ok="{{ $signupOpen ? 'Fermer' : 'Ouvrir' }}"
+                    class="btn {{ $signupOpen ? 'btn-ghost' : 'btn-primary' }}">{{ $signupOpen ? 'Fermer l\'inscription' : 'Ouvrir l\'inscription' }}</button>
+        </div>
+    </div>
+
     <div class="card" style="max-width: 560px;">
         <h3 style="margin-top: 0; display: flex; align-items: center; gap: 8px;">
             <span style="width: 32px; height: 32px; border-radius: 10px; background: #25D366; color: #fff; display: inline-grid; place-items: center;">

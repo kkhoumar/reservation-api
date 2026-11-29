@@ -256,13 +256,20 @@
                     Et chaque soir, le rapport de la journée arrive sur votre WhatsApp.
                 </p>
                 <div class="ctas">
-                    <a href="{{ route('demo.request') }}" class="btn-primary">Demander une démo gratuite →</a>
+                    @if ($signupOpen)
+                        <a href="{{ route('signup') }}" class="btn-primary">Essayer gratuitement →</a>
+                    @else
+                        <a href="{{ route('demo.request') }}" class="btn-primary">Demander une démo gratuite →</a>
+                    @endif
                     <a href="#fonctionnalites" class="btn-ghost-light">Voir l'application</a>
                 </div>
-                <p class="already">Déjà client ? <a href="{{ route('login') }}">Se connecter →</a></p>
+                @if ($signupOpen)
+                    <p class="already">Vous préférez être aidé ? <a href="{{ route('demo.request') }}">Je préfère qu'on m'appelle</a></p>
+                @endif
+                <p class="already" @if ($signupOpen) style="margin-top: 6px;" @endif>Déjà client ? <a href="{{ route('login') }}">Se connecter →</a></p>
                 <div class="trust">
                     <span>{{ $trialDays }} jours d'essai gratuit</span>
-                    <span>Installation avec notre équipe</span>
+                    <span>Notre équipe vous aide au téléphone</span>
                     <span>Sans matériel à acheter</span>
                 </div>
                 <div class="pay-row" aria-label="Moyens de paiement acceptés">
@@ -485,11 +492,21 @@
     {{-- ================= COMMENT ÇA MARCHE ================= --}}
     <section id="comment-ca-marche">
         <div class="center reveal"><span class="eyebrow">Démarrer</span></div>
-        <h2 class="reveal">On installe votre maquis avec vous</h2>
-        <p class="lead reveal">Pas besoin de connaître l'informatique. Notre équipe fait la mise en route avec vous.</p>
+        @if ($signupOpen)
+            <h2 class="reveal">Commencez en 1 minute</h2>
+            <p class="lead reveal">Pas besoin de connaître l'informatique. Le guide vous montre quoi faire, et notre équipe vous appelle pour vous aider.</p>
+        @else
+            <h2 class="reveal">On installe votre maquis avec vous</h2>
+            <p class="lead reveal">Pas besoin de connaître l'informatique. Notre équipe fait la mise en route avec vous.</p>
+        @endif
         <div class="steps">
-            <div class="step reveal"><div class="step-n">1</div><h3>Demandez une démo</h3><p>Laissez votre nom et votre numéro : on vous appelle.</p></div>
-            <div class="step reveal d1"><div class="step-n">2</div><h3>On prépare votre maquis</h3><p>On crée votre compte, puis on saisit avec vous le menu, les tables et l'équipe.</p></div>
+            @if ($signupOpen)
+                <div class="step reveal"><div class="step-n">1</div><h3>Créez votre compte</h3><p>Votre nom, votre numéro et votre mot de passe. Ou <a href="{{ route('demo.request') }}">demandez qu'on vous appelle</a>.</p></div>
+                <div class="step reveal d1"><div class="step-n">2</div><h3>Le guide vous accompagne</h3><p>Votre menu, la caisse, les tables et l'équipe, étape par étape.</p></div>
+            @else
+                <div class="step reveal"><div class="step-n">1</div><h3>Demandez une démo</h3><p>Laissez votre nom et votre numéro : on vous appelle.</p></div>
+                <div class="step reveal d1"><div class="step-n">2</div><h3>On prépare votre maquis</h3><p>On crée votre compte, puis on saisit avec vous le menu, les tables et l'équipe.</p></div>
+            @endif
             <div class="step reveal d2"><div class="step-n">3</div><h3>Essayez gratuitement</h3><p>{{ $trialDays }} jours pour l'utiliser en vrai, pendant le service.</p></div>
             <div class="step reveal d3"><div class="step-n">4</div><h3>Choisissez votre formule</h3><p>Vous payez par Wave ou Orange Money, pour un mois ou plusieurs.</p></div>
         </div>
@@ -523,7 +540,7 @@
                                     <li>Rapport du soir à envoyer d'un clic</li>
                                 @endif
                             </ul>
-                            <a href="{{ route('demo.request') }}" class="{{ $featured ? 'btn-primary' : 'btn-secondary-outline' }}">Demander une démo</a>
+                            <a href="{{ route($signupOpen ? 'signup' : 'demo.request') }}" class="{{ $featured ? 'btn-primary' : 'btn-secondary-outline' }}">{{ $signupOpen ? 'Essayer gratuitement' : 'Demander une démo' }}</a>
                         </div>
                     @endforeach
                 </div>
@@ -552,9 +569,17 @@
     {{-- ================= APPEL FINAL ================= --}}
     <div class="final reveal">
         <h2>Prêt à savoir où passe votre argent ?</h2>
-        <p>Demandez une démo. On vous appelle, on installe votre maquis avec vous, puis vous l'essayez {{ $trialDays }} jours gratuitement.</p>
+        @if ($signupOpen)
+            <p>Créez votre maquis en 1 minute et essayez-le {{ $trialDays }} jours gratuitement. Vous préférez être aidé ? <a href="{{ route('demo.request') }}" style="color: #fff; font-weight: 700;">On vous appelle</a>.</p>
+        @else
+            <p>Demandez une démo. On vous appelle, on installe votre maquis avec vous, puis vous l'essayez {{ $trialDays }} jours gratuitement.</p>
+        @endif
         <div class="ctas" style="justify-content: center;">
-            <a href="{{ route('demo.request') }}" class="btn-primary">Demander une démo gratuite →</a>
+            @if ($signupOpen)
+                <a href="{{ route('signup') }}" class="btn-primary">Essayer gratuitement →</a>
+            @else
+                <a href="{{ route('demo.request') }}" class="btn-primary">Demander une démo gratuite →</a>
+            @endif
             @if ($whatsappUrl)
                 <a href="{{ $whatsappUrl }}" target="_blank" rel="noopener" class="btn-secondary-outline" style="background: transparent; color: white; border-color: rgba(255,255,255,.35);">Nous écrire sur WhatsApp</a>
             @endif

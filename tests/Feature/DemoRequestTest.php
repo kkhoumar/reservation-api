@@ -13,7 +13,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Plus d'inscription libre : le prospect demande une démo,
+ * « Je préfère qu'on m'appelle » : le prospect demande une démo,
  * le Super Admin crée son maquis.
  */
 class DemoRequestTest extends TestCase
@@ -37,9 +37,8 @@ class DemoRequestTest extends TestCase
         return $component->call('submit');
     }
 
-    public function test_l_inscription_libre_n_existe_plus(): void
+    public function test_la_demande_de_demo_reste_possible_a_cote_de_l_essai_gratuit(): void
     {
-        $this->get('/register')->assertRedirect('/demande-demo');
         $this->get(route('demo.request'))->assertOk()->assertSee('Demander une démo');
     }
 

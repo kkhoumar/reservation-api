@@ -30,7 +30,63 @@ class Restaurant extends Model
         'whatsapp_report_enabled' => 'boolean',
         'receipt_required_from' => 'integer',
         'setup_done_at' => 'datetime',
+        'prospect_updated_at' => 'datetime',
     ];
+
+    /** Suivi de l'appel du Super Admin à un patron inscrit seul. */
+    public const PROSPECT_STATUSES = [
+        'interested' => 'Intéressé',
+        'call_back' => 'À rappeler',
+        'not_interested' => 'Pas intéressé',
+    ];
+
+    /**
+     * Inscrit seul, jamais payé : effacé automatiquement ce nombre de jours
+     * après la fin de son essai (sauf s'il est marqué « Intéressé »).
+     */
+    public const ABANDONED_DELETE_DAYS = 30;
+
+    /** Le Super Admin est prévenu ce nombre de jours avant l'effacement. */
+    public const DELETE_WARNING_DAYS = 7;
+
+    /** Le patron a créé son compte lui-même (« Essayer gratuitement »). */
+    public function isSelfSignup(): bool
+    {
+        return $this->signup_source === 'self';
+    }
+
+    /**
+     * Inscrits seuls, jamais payés, essai fini depuis assez longtemps,
+     * pas marqués « Intéressé » : ceux que le nettoyage automatique efface.
+     */
+    public function scopeAbandonedSignups($query, ?Carbon $at = null)
+    {
+        $limit = ($at ?? now())->copy()->subDays(self::ABANDONED_DELETE_DAYS);
+
+        return $query->where('signup_source', 'self')
+            ->where('subscription_status', 'trial')
+            ->whereNotNull('trial_ends_at')
+            ->where('trial_ends_at', '<', $limit)
+            ->where(fn ($q) => $q->whereNull('prospect_status')->orWhere('prospect_status', '!=', 'interested'))
+            ->whereDoesntHave('subscriptionPayments');
+    }
+
+    /** Date de l'effacement automatique, ou null s'il ne sera pas effacé. */
+    public function autoDeleteAt(): ?Carbon
+    {
+        if (! $this->isSelfSignup()
+            || $this->subscription_status !== 'trial'
+            || $this->trial_ends_at === null
+            || $this->prospect_status === 'interested'
+            || ($this->subscription_payments_count ?? $this->subscriptionPayments()->count()) > 0) {
+            return null;
+        }
+
+        // Jour où le nettoyage du matin l'efface (essai fini à 23:59 → lendemain)
+        $at = $this->trial_ends_at->copy()->addDays(self::ABANDONED_DELETE_DAYS);
+
+        return $at->isStartOfDay() ? $at->copy()->addSecond() : $at->copy()->addDay()->startOfDay();
+    }
 
     protected $attributes = [
         'service_mode' => 'both',

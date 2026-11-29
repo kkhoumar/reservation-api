@@ -16,6 +16,106 @@
 
     <x-flash />
 
+    @if ($signups->isNotEmpty())
+        <style>
+            .su-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; }
+            .su-head p { margin: 0; font-size: 13px; color: var(--color-text-secondary); }
+            .su-list { display: grid; gap: 12px; margin-bottom: 28px; }
+            .su-card { background: #fff; border: 1px solid var(--color-border); border-left: 6px solid var(--color-primary); border-radius: 14px; padding: 16px; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 14px 20px; }
+            .su-card.is-call_back { border-left-color: var(--color-accent); }
+            .su-card.is-not_interested { border-left-color: var(--color-text-secondary); background: #FAFAF8; }
+            .su-card.is-deleting { border-left-color: var(--color-danger); }
+            .su-name { font-weight: 800; font-size: 16px; overflow-wrap: anywhere; }
+            .su-meta { font-size: 13px; color: var(--color-text-secondary); margin-top: 2px; overflow-wrap: anywhere; }
+            .su-contact { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+            .su-contact a { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; text-decoration: none; border: 1px solid var(--color-border); color: var(--color-text); background: #fff; min-height: 40px; }
+            .su-contact a.wa { background: #25D366; border-color: #25D366; color: #fff; }
+            .su-progress { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+            .su-progress span { font-size: 12px; font-weight: 600; padding: 4px 9px; border-radius: 999px; background: #F1F3F0; color: var(--color-text-secondary); }
+            .su-progress span.ok { background: #E6F4EC; color: #146C43; }
+            .su-warn { margin-top: 10px; font-size: 12px; font-weight: 700; color: var(--color-danger); background: #FDECEC; padding: 6px 10px; border-radius: 10px; }
+            .su-status { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+            .su-status button { border: 1px solid var(--color-border); background: #fff; border-radius: 10px; padding: 9px 6px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; color: var(--color-text); min-height: 42px; }
+            .su-status button.on-interested { background: var(--color-primary); border-color: var(--color-primary); color: #fff; }
+            .su-status button.on-call_back { background: var(--color-accent); border-color: var(--color-accent); color: #fff; }
+            .su-status button.on-not_interested { background: #5B6461; border-color: #5B6461; color: #fff; }
+            .su-note { display: flex; gap: 6px; margin-top: 8px; }
+            .su-note input { flex: 1; min-width: 0; padding: 9px 12px; border: 1px solid var(--color-border); border-radius: 10px; font: inherit; font-size: 14px; }
+            .su-note button, .su-actions a, .su-actions button { padding: 9px 12px; font-size: 13px; }
+            .su-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+            .su-err { color: var(--color-danger); font-size: 12px; margin-top: 4px; }
+            @media (max-width: 760px) {
+                .su-card { grid-template-columns: minmax(0, 1fr); }
+            }
+        </style>
+
+        <div class="su-head">
+            <h3 style="margin: 0;">Nouveaux inscrits ({{ $signups->count() }})</h3>
+            <p>Ils ont créé leur compte seuls. Appelez-les pour les aider, puis notez ce qu'ils ont dit.</p>
+        </div>
+
+        <div class="su-list">
+            @foreach ($signups as $signup)
+                @php
+                    $owner = $signup->users->first();
+                    $ownerPhone = $owner ? \App\Models\User::normalizePhone($owner->phone) : null;
+                    $deleteAt = $signup->autoDeleteAt();
+                    $deletingSoon = $deleteAt && $deleteAt->lte(now()->addDays(\App\Models\Restaurant::DELETE_WARNING_DAYS));
+                    $waText = 'Bonjour ' . ($owner?->first_name ?? '') . ", ici l'équipe Maquis Express. Merci d'avoir créé votre compte pour « {$signup->name} » ! Avez-vous besoin d'aide pour bien démarrer ?";
+                @endphp
+                <div class="su-card is-{{ $deletingSoon ? 'deleting' : ($signup->prospect_status ?? 'new') }}" wire:key="signup-{{ $signup->id }}">
+                    <div>
+                        <div class="su-name">{{ $signup->name }}</div>
+                        <div class="su-meta">
+                            {{ $owner ? trim($owner->first_name . ' ' . $owner->last_name) : 'Pas de patron actif' }}{{ $signup->commune ? ' · ' . $signup->commune : '' }}
+                            · inscrit {{ $signup->created_at->diffForHumans() }}
+                        </div>
+                        @if ($ownerPhone)
+                            <div class="su-contact">
+                                <a href="tel:{{ $ownerPhone }}"><x-icon name="phone" size="15" /> {{ trim(chunk_split($ownerPhone, 2, ' ')) }}</a>
+                                <a class="wa" href="https://wa.me/225{{ $ownerPhone }}?text={{ rawurlencode($waText) }}" target="_blank" rel="noopener">@include('partials.whatsapp-logo', ['size' => 15]) WhatsApp</a>
+                            </div>
+                        @endif
+                        <div class="su-progress">
+                            <span class="{{ $signup->products_count > 0 ? 'ok' : '' }}">{{ $signup->products_count }} produit{{ $signup->products_count > 1 ? 's' : '' }}</span>
+                            <span class="{{ $signup->orders_count > 0 ? 'ok' : '' }}">{{ $signup->orders_count }} vente{{ $signup->orders_count > 1 ? 's' : '' }}</span>
+                            <span class="{{ $signup->team_count > 1 ? 'ok' : '' }}">{{ $signup->team_count }} personne{{ $signup->team_count > 1 ? 's' : '' }}</span>
+                            <span class="{{ $signup->setup_done_at ? 'ok' : '' }}">{{ $signup->setup_done_at ? 'Guide terminé' : 'Guide en cours' }}</span>
+                            <span>{{ $signup->subscriptionBadge()[0] }}{{ $signup->trial_ends_at && $signup->subscription_status === 'trial' ? ' jusqu\'au ' . $signup->trial_ends_at->format('d/m') : '' }}</span>
+                        </div>
+                        @if ($deletingSoon)
+                            <div class="su-warn">Sera effacé automatiquement le {{ $deleteAt->format('d/m/Y') }} (essai fini, jamais payé). Cliquez « Intéressé » pour le garder.</div>
+                        @endif
+                    </div>
+
+                    <div>
+                        <div class="su-status" role="group" aria-label="Résultat de l'appel">
+                            @foreach (\App\Models\Restaurant::PROSPECT_STATUSES as $value => $label)
+                                <button type="button" wire:click="setProspect({{ $signup->id }}, '{{ $value }}')"
+                                        class="{{ $signup->prospect_status === $value ? 'on-' . $value : '' }}"
+                                        aria-pressed="{{ $signup->prospect_status === $value ? 'true' : 'false' }}">{{ $label }}</button>
+                            @endforeach
+                        </div>
+                        <form class="su-note" wire:submit="saveProspectNote({{ $signup->id }})">
+                            <input type="text" wire:model="prospectNotes.{{ $signup->id }}" maxlength="300" placeholder="Note d'appel : rappeler samedi, 8 tables…" aria-label="Note d'appel pour {{ $signup->name }}">
+                            <button type="submit" class="btn btn-ghost">Noter</button>
+                        </form>
+                        @error('prospectNotes.' . $signup->id) <div class="su-err">{{ $message }}</div> @enderror
+                        <div class="su-actions">
+                            <a href="{{ route('admin.restaurants.subscription', $signup->id) }}" class="btn btn-secondary" style="text-decoration: none;">Gérer</a>
+                            @if ($signup->prospect_status === 'not_interested' && $signup->subscription_payments_count === 0)
+                                <button type="button" class="btn btn-danger"
+                                        wire:click="deleteSignup({{ $signup->id }})"
+                                        wire:confirm="Supprimer {{ $signup->name }} pour de bon ? Son compte, son menu et ses {{ $signup->orders_count }} vente(s) seront effacés. On ne pourra pas revenir en arrière."
+                                        data-confirm-ok="Supprimer définitivement">Supprimer</button>
+                            @endif
+                        </div>
+                    </div>
+                </div>
+            @endforeach
+        </div>
+    @endif
+
     @if ($demoRequests->isNotEmpty())
         <h3 style="margin: 0 0 10px 0;">Demandes de démo ({{ $demoRequests->count() }})</h3>
         <div class="card" style="padding: 0; overflow: hidden; margin-bottom: 28px; border-left: 6px solid var(--color-accent);">
@@ -153,6 +253,9 @@
                     <tr style="border-bottom: 1px solid var(--color-border);">
                         <td style="padding: 14px 20px;">
                             <strong>{{ $restaurant->name }}</strong>
+                            @if ($restaurant->isSelfSignup())
+                                <span style="font-size: 11px; font-weight: 700; color: #1F4E8C; background: #E7F0FB; padding: 2px 8px; border-radius: 999px; margin-left: 4px; white-space: nowrap;">Inscrit seul{{ $restaurant->prospect_status ? ' · ' . \App\Models\Restaurant::PROSPECT_STATUSES[$restaurant->prospect_status] : '' }}</span>
+                            @endif
                             <span style="display: block; font-size: 12px; color: var(--color-text-secondary);">{{ collect([$restaurant->commune, $restaurant->city])->filter()->join(', ') ?: '—' }} · {{ $restaurant->paymentReference() }}</span>
                             @php $owner = $restaurant->users->first(); $ownerPhone = $owner ? \App\Models\User::normalizePhone($owner->phone) : null; @endphp
                             <div class="adm-owner">

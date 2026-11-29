@@ -33,6 +33,7 @@ class ActivityLog extends Model
      */
     public const ACTIONS = [
         'login' => ['Connexion', 'info', 'login', 'lock'],
+        'signup' => ['Compte créé', 'info', 'login', 'check'],
         'tables_created' => ['Tables créées', 'info', 'team', 'clipboard'],
         'order_cancelled' => ['Bon annulé', 'danger', 'money', 'x'],
         'item_removed' => ['Article retiré', 'warning', 'money', 'minus'],

@@ -22,6 +22,7 @@ class Landing extends Component
         return view('livewire.landing', [
             'plans' => Plan::where('is_active', true)->orderBy('sort_order')->get(),
             'trialDays' => Restaurant::DEFAULT_TRIAL_DAYS,
+            'signupOpen' => SignupForm::isOpen(),
             'whatsappUrl' => $whatsapp
                 ? 'https://wa.me/225' . User::normalizePhone($whatsapp) . '?text=' . rawurlencode('Bonjour, je voudrais en savoir plus sur Maquis Express pour mon maquis.')
                 : null,

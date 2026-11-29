@@ -92,6 +92,59 @@ class RestaurantsList extends Component
             : "{$restaurant->name} est réactivé.");
     }
 
+    /** Notes d'appel des nouveaux inscrits, par maquis. */
+    public array $prospectNotes = [];
+
+    /** Inscrit seul : intéressé, à rappeler ou pas intéressé (re-cliquer enlève le choix). */
+    public function setProspect($restaurantId, string $status)
+    {
+        if (! array_key_exists($status, Restaurant::PROSPECT_STATUSES)) {
+            return;
+        }
+
+        $restaurant = Restaurant::where('signup_source', 'self')->findOrFail($restaurantId);
+        $new = $restaurant->prospect_status === $status ? null : $status;
+
+        $restaurant->forceFill(['prospect_status' => $new, 'prospect_updated_at' => now()])->save();
+
+        Log::info('Super Admin : suivi d\'un inscrit', ['admin_id' => auth()->id(), 'restaurant_id' => $restaurant->id, 'status' => $new]);
+
+        if ($new === 'interested') {
+            \App\Support\Toast::success("{$restaurant->name} est marqué intéressé : il reste dans vos maquis et ne sera jamais effacé automatiquement.");
+        }
+    }
+
+    public function saveProspectNote($restaurantId)
+    {
+        $restaurant = Restaurant::where('signup_source', 'self')->findOrFail($restaurantId);
+        $note = trim((string) ($this->prospectNotes[$restaurant->id] ?? ''));
+
+        $this->validate(["prospectNotes.{$restaurant->id}" => 'nullable|string|max:300'], [
+            "prospectNotes.{$restaurant->id}.max" => '300 caractères au maximum.',
+        ]);
+
+        $restaurant->forceFill(['prospect_note' => $note !== '' ? $note : null, 'prospect_updated_at' => now()])->save();
+        \App\Support\Toast::success('Note enregistrée.');
+    }
+
+    /** Supprimer un inscrit pas intéressé : seulement s'il s'est inscrit seul et n'a jamais payé. */
+    public function deleteSignup($restaurantId, \App\Actions\RestaurantDataManager $manager)
+    {
+        $restaurant = Restaurant::withCount('subscriptionPayments')->where('signup_source', 'self')->findOrFail($restaurantId);
+
+        if ($restaurant->prospect_status !== 'not_interested' || $restaurant->subscription_payments_count > 0) {
+            \App\Support\Toast::error('Marquez-le d\'abord « Pas intéressé ». Un maquis qui a déjà payé ne se supprime pas ici.');
+
+            return;
+        }
+
+        $name = $restaurant->name;
+        $manager->deleteRestaurant($restaurant, auth()->user());
+        unset($this->prospectNotes[$restaurantId]);
+
+        \App\Support\Toast::success("{$name} est supprimé, avec son compte et ses données.");
+    }
+
     /** Demande de démo : « contacté » ou « sans suite ». */
     public function setDemoStatus($demoRequestId, string $status)
     {
@@ -124,6 +177,25 @@ class RestaurantsList extends Component
 
         $demoRequests = DemoRequest::whereIn('status', ['new', 'contacted'])->latest()->get();
 
+        // Inscrits seuls à appeler (pas encore marqués « Intéressé »), et ceux
+        // que le nettoyage automatique effacera bientôt
+        $noScope = fn ($q) => $q->withoutGlobalScope('restaurant');
+        $signups = Restaurant::where('signup_source', 'self')
+            ->where(fn ($q) => $q->whereNull('prospect_status')->orWhere('prospect_status', '!=', 'interested'))
+            ->with(['users' => fn ($q) => $q->where('role', 'owner')->whereNull('left_at')->orderBy('id')])
+            ->withCount([
+                'products' => $noScope,
+                'orders' => $noScope,
+                'users as team_count' => fn ($q) => $q->whereNull('left_at'),
+                'subscriptionPayments',
+            ])
+            ->latest()
+            ->get();
+
+        foreach ($signups as $signup) {
+            $this->prospectNotes[$signup->id] ??= (string) $signup->prospect_note;
+        }
+
         $paying = $all->filter(fn (Restaurant $r) => $r->subscription_status === 'active' && $r->plan && ! $r->isLocked());
 
         return view('livewire.admin.restaurants-list', [
@@ -139,6 +211,7 @@ class RestaurantsList extends Component
                 ->where('status', '!=', 'sent')
                 ->where('created_at', '>=', today())
                 ->get(),
+            'signups' => $signups,
             'demoRequests' => $demoRequests,
             'demoMatches' => self::demoMatches($demoRequests),
             'totalCount' => $all->count(),

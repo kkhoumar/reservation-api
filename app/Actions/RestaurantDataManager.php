@@ -93,19 +93,64 @@ class RestaurantDataManager
     {
         $this->guard($admin);
 
-        DB::transaction(function () use ($restaurant, $admin) {
+        $this->delete($restaurant, 'Super Admin : maquis supprimé', ['admin_id' => $admin->id]);
+    }
+
+    /**
+     * Nettoyage automatique : efface un inscrit seul abandonné (essai fini depuis
+     * longtemps, jamais payé, pas marqué « Intéressé »). Les règles sont
+     * revérifiées ici, en base : s'il a payé entre-temps, rien n'est effacé.
+     *
+     * @return bool effacé ou non
+     */
+    public function deleteAbandonedSignup(Restaurant $restaurant): bool
+    {
+        if (! Restaurant::abandonedSignups()->whereKey($restaurant->id)->exists()) {
+            return false;
+        }
+
+        $this->delete($restaurant, 'Nettoyage automatique : inscrit abandonné effacé', [
+            'trial_ended_at' => $restaurant->trial_ends_at?->toDateString(),
+        ]);
+
+        return true;
+    }
+
+    protected function delete(Restaurant $restaurant, string $message, array $context): void
+    {
+        $id = $restaurant->id;
+
+        // Photos du maquis (profils, produits, reçus, pertes) : effacées avec lui
+        $photos = collect()
+            ->merge(DB::table('users')->where('restaurant_id', $id)->pluck('avatar_path'))
+            ->merge(DB::table('products')->where('restaurant_id', $id)->pluck('photo'))
+            ->merge(DB::table('expenses')->where('restaurant_id', $id)->pluck('receipt_path'))
+            ->merge(DB::table('stock_movements')->where('restaurant_id', $id)->pluck('photo_path'))
+            ->filter()->unique()->values();
+
+        DB::transaction(function () use ($id, $restaurant, $message, $context, $photos) {
             $summary = [
                 'name' => $restaurant->name,
-                'users' => DB::table('users')->where('restaurant_id', $restaurant->id)->count(),
-                'orders' => DB::table('orders')->where('restaurant_id', $restaurant->id)->count(),
-                'subscription_paid' => (int) DB::table('subscription_payments')->where('restaurant_id', $restaurant->id)->sum('amount'),
+                'users' => DB::table('users')->where('restaurant_id', $id)->count(),
+                'orders' => DB::table('orders')->where('restaurant_id', $id)->count(),
+                'subscription_paid' => (int) DB::table('subscription_payments')->where('restaurant_id', $id)->sum('amount'),
+                'photos' => $photos->count(),
             ];
 
             // Les liens « en cascade » de la base effacent tout le reste
-            DB::table('restaurants')->where('id', $restaurant->id)->delete();
+            DB::table('restaurants')->where('id', $id)->delete();
 
-            Log::warning('Super Admin : maquis supprimé', ['admin_id' => $admin->id, 'restaurant_id' => $restaurant->id] + $summary);
+            Log::warning($message, $context + ['restaurant_id' => $id] + $summary);
         });
+
+        // Après l'effacement en base seulement : une photo qui résiste n'empêche rien
+        foreach ($photos as $path) {
+            try {
+                \App\Support\PhotoStore::delete($path);
+            } catch (\Throwable $e) {
+                Log::warning('Photo non effacée', ['restaurant_id' => $id, 'path' => $path, 'error' => $e->getMessage()]);
+            }
+        }
     }
 
     /** @throws BusinessRuleException */

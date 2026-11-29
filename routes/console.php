@@ -10,3 +10,6 @@ Artisan::command('inspire', function () {
 
 // Rappels d'échéance d'abonnement aux patrons, chaque matin (heure d'Abidjan = UTC)
 Schedule::command('subscriptions:remind')->dailyAt('09:00')->withoutOverlapping();
+
+// Inscrits seuls abandonnés (essai fini depuis 30 jours, jamais payés, pas « Intéressé »)
+Schedule::command('restaurants:prune-abandoned')->dailyAt('04:00')->withoutOverlapping();
