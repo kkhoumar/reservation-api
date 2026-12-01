@@ -4,7 +4,7 @@
     $hint = 'display: block; font-size: 12px; color: var(--color-text-secondary); font-weight: 400;';
 @endphp
 
-<div>
+<div class="cr" x-data="{ journal: false, explain: false }">
     <x-flash />
 
 
@@ -17,56 +17,73 @@
 
     @if (!$register)
         {{-- ================= CAISSE FERMÉE : OUVERTURE ================= --}}
-        <div class="card" style="max-width: 480px;">
-            <h3 style="margin-top: 0;">La caisse est fermée</h3>
-            <p style="color: var(--color-text-secondary); font-size: 14px;">
-                Pour commencer la journée, comptez les espèces que vous mettez dans le tiroir
-                pour rendre la monnaie aux clients. C'est le <strong>fonds de départ</strong>.
-            </p>
+        <div class="cr-open">
+            <div class="card cr-closed">
+                <span class="cr-lock" aria-hidden="true"><x-icon name="lock" size="30" /></span>
+                <h2>La caisse est fermée</h2>
+                <p>
+                    Comptez l'argent que vous mettez dans le tiroir pour rendre la monnaie aux clients :
+                    c'est le <strong>fonds de départ</strong>.
+                </p>
+                <label class="cr-fonds" for="cr-opening">
+                    <span>Fonds de départ</span>
+                    <span class="cr-fonds-row">
+                        <x-money-input model="openingAmount" :empty="0" id="cr-opening" />
+                        <span>F</span>
+                    </span>
+                </label>
+                @error('openingAmount') <div class="pf-err">{{ $message }}</div> @enderror
+            </div>
+
+            <div class="card">
+                <div class="pf-label">Touchez les billets mis dans le tiroir</div>
+                @include('livewire.partials.cash-pad', ['add' => 'addOpeningBill', 'chips' => array_merge(
+                    array_map(fn ($a) => [$fcfa($a), "setOpening({$a})", ! $countingOpening && $openingAmount === $a], [5000, 10000, 20000, 50000]),
+                    [['Effacer', 'setOpening(0)', false]],
+                )])
+            </div>
 
             @if ($lastClosed)
-                <div style="background: var(--color-bg); border-radius: 8px; padding: 10px 12px; font-size: 13px; margin-bottom: 14px;">
+                <div class="card cr-last">
                     Dernière clôture : <strong>{{ $fcfa($lastClosed->counted_amount) }} FCFA</strong> comptés
                     le {{ $lastClosed->closed_at->format('d/m à H:i') }} par {{ $lastClosed->closedByUser->first_name ?? '—' }}.
                 </div>
             @endif
 
-            <label style="font-size: 13px; font-weight: 600;">Fonds de départ (FCFA)</label>
-            <x-money-input model="openingAmount" :empty="0" style="width: 100%; margin: 6px 0 16px 0; font-size: 18px;" />
-            @error('openingAmount') <div style="color: var(--color-danger); font-size: 13px; margin-bottom: 12px;">{{ $message }}</div> @enderror
-
-            <button wire:click="openRegister" class="btn btn-primary" style="width: 100%; justify-content: center;">
-                Ouvrir la caisse
-            </button>
+            <div class="tp-bar cr-bar">
+                <button wire:click="openRegister" class="tp-go" style="justify-content: center;">
+                    <span class="tp-go-l"><x-icon name="check" size="22" stroke="2.8" /> Ouvrir la caisse</span>
+                </button>
+            </div>
         </div>
     @else
         {{-- ================= CAISSE OUVERTE ================= --}}
 
         {{-- 1. Le chiffre principal --}}
-        <div class="card" style="margin-bottom: 16px; border-left: 6px solid var(--color-primary); display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;">
-            <div>
-                <div style="font-size: 13px; color: var(--color-text-secondary);">Argent qui doit être dans le tiroir maintenant</div>
-                <div style="font-size: 34px; font-weight: 800; color: var(--color-primary); letter-spacing: -0.01em;">
-                    {{ $fcfa($breakdown['theoretical']) }} <span style="font-size: 16px;">FCFA</span>
-                </div>
-                <div style="font-size: 13px; color: var(--color-text-secondary);">
-                    Caisse ouverte par <strong>{{ $register->openedByUser->first_name }}</strong>
-                    le {{ $register->opened_at->format('d/m à H:i') }}
-                    (depuis {{ $register->opened_at->locale('fr')->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE) }})
-                </div>
+        <div class="cr-hero">
+            <div class="cr-hero-l">Argent qui doit être dans le tiroir maintenant</div>
+            <div class="cr-hero-big">{{ $fcfa($breakdown['theoretical']) }} <small>FCFA</small></div>
+            <div class="cr-hero-meta">
+                Ouverte par <strong>{{ $register->openedByUser->first_name }}</strong>
+                le {{ $register->opened_at->format('d/m à H:i') }}
+                · depuis {{ $register->opened_at->locale('fr')->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE) }}
             </div>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-                @if (auth()->user()->currentRestaurant()?->paysBeforeService())
-                    <a href="{{ route('counter') }}" class="btn btn-ghost" style="text-decoration: none;">Comptoir</a>
-                @endif
-                <a href="{{ route('expenses.index') }}" class="btn btn-ghost" style="text-decoration: none;">+ Dépense</a>
-                @if ($canAddCash && ! \App\Support\ReadOnlyGuard::isReadOnly())
-                    <button type="button" wire:click="openMove('in')" class="btn btn-ghost"><x-icon name="cash" size="16" /> Argent du tiroir</button>
-                @endif
-                @if (! $showCloseForm)
-                    <button type="button" @click="$wire.set('showCloseForm', true).then(() => $nextTick(() => document.getElementById('compter-tiroir')?.scrollIntoView({ behavior: 'smooth', block: 'start' })))" class="btn btn-danger">Clôturer la caisse</button>
-                @endif
-            </div>
+        </div>
+
+        {{-- Les actions, en boutons égaux --}}
+        <div class="cr-acts">
+            @if (auth()->user()->currentRestaurant()?->paysBeforeService())
+                <a href="{{ route('counter') }}" class="cr-act"><span class="cr-ic" style="background: #EEF6F2; color: var(--color-primary);"><x-icon name="service" size="20" /></span>Comptoir</a>
+            @else
+                <a href="{{ route('sales.today') }}" class="cr-act"><span class="cr-ic" style="background: #EEF6F2; color: var(--color-primary);"><x-icon name="chart" size="20" /></span>Ventes du jour</a>
+            @endif
+            <a href="{{ route('expenses.index') }}" class="cr-act"><span class="cr-ic" style="background: #FDECEC; color: #B42828;"><x-icon name="minus" size="20" /></span>Dépense</a>
+            @if ($canAddCash && ! \App\Support\ReadOnlyGuard::isReadOnly())
+                <button type="button" wire:click="openMove('in')" class="cr-act"><span class="cr-ic" style="background: #FDF1E9; color: #B5501D;"><x-icon name="cash" size="20" /></span>Argent du tiroir</button>
+            @endif
+            <button type="button" class="cr-act" @click="journal = true; $nextTick(() => document.getElementById('cr-journal')?.scrollIntoView({ behavior: 'smooth', block: 'start' }))">
+                <span class="cr-ic" style="background: #EEF0FA; color: #3B4A9C;"><x-icon name="history" size="20" /></span>Journal
+            </button>
         </div>
 
         @if ($showMove)
@@ -148,40 +165,44 @@
         </style>
 
         {{-- 2. Les chiffres de la session --}}
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px;">
-            <div class="card" style="padding: 14px 16px;">
-                <div style="font-size: 12px; color: var(--color-text-secondary);">Ventes de la session</div>
-                <div style="font-size: 20px; font-weight: 800;">{{ $fcfa($sales->total()) }}</div>
-                <div style="font-size: 12px; color: var(--color-text-secondary);">{{ $sales->count() }} bon{{ $sales->count() > 1 ? 's' : '' }} réglé{{ $sales->count() > 1 ? 's' : '' }}</div>
+        <div class="card cr-stats">
+            <div class="cr-row">
+                <span class="cr-ic" style="background: #EEF6F2; color: var(--color-primary);"><x-icon name="chart" size="19" /></span>
+                <span class="cr-t">Ventes de la session<small>{{ $sales->count() }} bon{{ $sales->count() > 1 ? 's' : '' }} réglé{{ $sales->count() > 1 ? 's' : '' }}</small></span>
+                <strong>{{ $fcfa($sales->total()) }} F</strong>
             </div>
-            <div class="card" style="padding: 14px 16px;">
-                <div style="font-size: 12px; color: var(--color-text-secondary);">Payé en espèces</div>
-                <div style="font-size: 20px; font-weight: 800;">{{ $fcfa($sales->cash) }}</div>
-                <div style="font-size: 12px; color: var(--color-text-secondary);">dans le tiroir ou les sacoches</div>
+            <div class="cr-row">
+                <span class="cr-ic" style="background: #E6F3EC; color: #1F7A4D;"><x-icon name="cash" size="19" /></span>
+                <span class="cr-t">Payé en espèces<small>dans le tiroir ou les sacoches</small></span>
+                <strong>{{ $fcfa($sales->cash) }} F</strong>
             </div>
-            <div class="card" style="padding: 14px 16px;">
-                <div style="font-size: 12px; color: var(--color-text-secondary);">Payé en Mobile Money</div>
-                <div style="font-size: 20px; font-weight: 800;">{{ $fcfa($sales->mobileTotal()) }}</div>
-                <div style="font-size: 12px; color: var(--color-text-secondary);">sur les téléphones</div>
+            <div class="cr-row">
+                <span class="cr-ic" style="background: #E5F3FC; color: #1D7FC0;"><x-icon name="phone" size="19" /></span>
+                <span class="cr-t">Payé en Mobile Money<small>sur les téléphones</small></span>
+                <strong>{{ $fcfa($sales->mobileTotal()) }} F</strong>
             </div>
-            <div class="card" style="padding: 14px 16px;">
-                <div style="font-size: 12px; color: var(--color-text-secondary);">Vendu à crédit</div>
-                <div style="font-size: 20px; font-weight: 800; color: {{ $sales->credit > 0 ? 'var(--color-accent)' : 'inherit' }};">{{ $fcfa($sales->credit) }}</div>
-                <div style="font-size: 12px; color: var(--color-text-secondary);">pas encore payé</div>
+            <div class="cr-row">
+                <span class="cr-ic" style="background: #FDF1E9; color: #B5501D;"><x-icon name="notebook" size="19" /></span>
+                <span class="cr-t">Vendu à crédit<small>pas encore payé</small></span>
+                <strong style="{{ $sales->credit > 0 ? 'color: var(--color-accent-dark, #B5501D);' : '' }}">{{ $fcfa($sales->credit) }} F</strong>
             </div>
-            <div class="card" style="padding: 14px 16px;">
-                <div style="font-size: 12px; color: var(--color-text-secondary);">Dépenses</div>
-                <div style="font-size: 20px; font-weight: 800; color: {{ $breakdown['expenses_total'] > 0 ? 'var(--color-danger)' : 'inherit' }};">{{ $fcfa($breakdown['expenses_total']) }}</div>
-                <div style="font-size: 12px; color: var(--color-text-secondary);">payées avec la caisse</div>
+            <div class="cr-row">
+                <span class="cr-ic" style="background: #FDECEC; color: #B42828;"><x-icon name="minus" size="19" /></span>
+                <span class="cr-t">Dépenses<small>payées avec la caisse</small></span>
+                <strong style="{{ $breakdown['expenses_total'] > 0 ? 'color: var(--color-danger);' : '' }}">{{ $breakdown['expenses_total'] > 0 ? '− ' : '' }}{{ $fcfa($breakdown['expenses_total']) }} F</strong>
             </div>
         </div>
 
-        <div style="display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start;">
+        <div class="cr-cols">
             <div style="display: flex; flex-direction: column; gap: 16px;">
 
                 {{-- 3. Le calcul expliqué --}}
-                <div class="card">
-                    <h3 style="margin-top: 0;">Comment on arrive à ce montant</h3>
+                <div class="card cr-fold" :class="{ open: explain || @js($fixingOpening) }">
+                    <button type="button" class="cr-fold-h" @click="explain = !explain" :aria-expanded="explain">
+                        <h3>Comment on arrive à ce montant</h3>
+                        <x-icon name="chevron-right" size="20" class="cr-chev" />
+                    </button>
+                    <div x-show="explain || @js($fixingOpening)" x-cloak class="cr-fold-b">
 
                     <div style="{{ $line }}">
                         <span>Fonds de départ<span style="{{ $hint }}">Espèces mises dans le tiroir à l'ouverture
@@ -238,6 +259,7 @@
                         <strong>= Doit être dans le tiroir</strong>
                         <strong style="color: var(--color-primary); font-size: 20px;">{{ $fcfa($breakdown['theoretical']) }} FCFA</strong>
                     </div>
+                    </div>
                 </div>
 
                 {{-- 4. Ce qui n'est pas dans le tiroir --}}
@@ -272,13 +294,13 @@
                 @endif
 
                 {{-- 5. Journal --}}
-                <div class="card">
-                    <div style="display: flex; justify-content: space-between; align-items: baseline;">
-                        <h3 style="margin: 0;">Journal de la caisse <span style="font-weight: 500; font-size: 13px; color: var(--color-text-secondary);">· {{ $journal->count() }} mouvement{{ $journal->count() > 1 ? 's' : '' }}</span></h3>
-                        <button wire:click="$toggle('showJournal')" class="btn btn-ghost" style="padding: 5px 12px; font-size: 13px;">{{ $showJournal ? 'Masquer' : 'Afficher' }}</button>
-                    </div>
+                <div class="card cr-fold" id="cr-journal" :class="{ open: journal }" style="scroll-margin-top: 84px;">
+                    <button type="button" class="cr-fold-h" @click="journal = !journal" :aria-expanded="journal">
+                        <h3>Journal de la caisse <span style="font-weight: 500; font-size: 13px; color: var(--color-text-secondary);">· {{ $journal->count() }} mouvement{{ $journal->count() > 1 ? 's' : '' }}</span></h3>
+                        <x-icon name="chevron-right" size="20" class="cr-chev" />
+                    </button>
 
-                    @if ($showJournal)
+                    <div x-show="journal" x-cloak class="cr-fold-b">
                         @forelse ($journal->take(100) as $row)
                             <div style="display: flex; justify-content: space-between; gap: 12px; padding: 9px 0; border-bottom: 1px solid var(--color-border); font-size: 14px; {{ $row->drawer ? '' : 'opacity: 0.75;' }}">
                                 <span style="display: flex; gap: 10px;">
@@ -301,7 +323,7 @@
                         @if ($journal->count() > 100)
                             <p style="font-size: 12px; color: var(--color-text-secondary);">Les 100 derniers mouvements sont affichés.</p>
                         @endif
-                    @endif
+                    </div>
                 </div>
             </div>
 
@@ -318,8 +340,8 @@
                             Avant de clôturer, récupérez les sacoches : <a href="{{ route('sacoches') }}" style="color: var(--color-accent);">Recevoir les versements →</a>
                         </p>
                     @endif
-                    <button type="button" @click="$wire.set('showCloseForm', true).then(() => $nextTick(() => document.getElementById('compter-tiroir')?.scrollIntoView({ behavior: 'smooth', block: 'start' })))" class="btn btn-danger" style="width: 100%; justify-content: center;">
-                        Clôturer la caisse
+                    <button type="button" @click="$wire.set('showCloseForm', true).then(() => $nextTick(() => document.getElementById('compter-tiroir')?.scrollIntoView({ behavior: 'smooth', block: 'start' })))" class="cr-close">
+                        <x-icon name="lock" size="20" /> Clôturer la caisse
                     </button>
 
                     @if ($history->isNotEmpty())
@@ -394,4 +416,65 @@
             </div>
         </div>
     @endif
+
+    <style>
+        /* Libellés, barre du bas et bouton principal (comme l'écran Paiement) */
+        .cr .pf-label { display: block; font-size: 13px; font-weight: 800; color: var(--color-text-secondary); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 10px; }
+        .cr .pf-err { color: var(--color-danger); font-size: 13px; margin-top: 8px; }
+        .cr .tp-bar { position: sticky; bottom: 0; z-index: 30; margin: 4px -4px 0; padding: 10px 4px calc(12px + env(safe-area-inset-bottom));
+            background: linear-gradient(180deg, rgba(243, 246, 245, 0), var(--color-bg) 30%); }
+        .cr .tp-go { width: 100%; display: flex; align-items: center; gap: 12px; min-height: 58px; padding: 14px 20px; border: 0; border-radius: 16px;
+            background: var(--color-accent); color: #fff; font: inherit; font-weight: 800; font-size: 17px; cursor: pointer; box-shadow: 0 10px 24px rgba(210, 98, 42, .35); }
+        .cr .tp-go:hover { background: var(--color-accent-dark); }
+        .cr .tp-go-l { display: inline-flex; align-items: center; gap: 10px; }
+
+        /* Ouverture */
+        .cr-open { max-width: 520px; display: flex; flex-direction: column; gap: 12px; }
+        .cr-open .card { margin: 0; }
+        .cr-closed { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; }
+        .cr-lock { width: 64px; height: 64px; border-radius: 20px; background: #FDF1E9; color: #B5501D; display: grid; place-items: center; }
+        .cr-closed h2 { margin: 4px 0 0; font-size: 22px; }
+        .cr-closed p { margin: 0; color: var(--color-text-secondary); font-size: 15px; line-height: 1.45; }
+        .cr-fonds { width: 100%; display: block; background: var(--color-bg); border-radius: 18px; padding: 14px 16px; margin-top: 6px; }
+        .cr-fonds > span:first-child { display: block; font-size: 13px; font-weight: 700; color: var(--color-text-secondary); margin-bottom: 4px; }
+        .cr-fonds-row { display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .cr-fonds-row input { width: 100%; max-width: 260px; text-align: center; font-size: 36px !important; font-weight: 900; padding: 6px 10px !important; background: #fff; }
+        .cr-fonds-row > span { font-size: 22px; font-weight: 800; color: var(--color-text-secondary); }
+        .cr-last { font-size: 14px; color: var(--color-text-secondary); line-height: 1.5; }
+        .cr-last strong { color: var(--color-text); }
+
+        /* Caisse ouverte */
+        .cr-hero { background: var(--color-primary); color: #fff; border-radius: 22px; padding: 18px 20px; margin-bottom: 12px; }
+        .cr-hero-l { font-size: 14px; font-weight: 600; opacity: .88; }
+        .cr-hero-big { font-size: 40px; font-weight: 900; letter-spacing: -.01em; line-height: 1.1; margin: 6px 0 8px; }
+        .cr-hero-big small { font-size: 17px; opacity: .8; }
+        .cr-hero-meta { font-size: 13px; opacity: .85; }
+        .cr-acts { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+        .cr-act { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 14px; border-radius: 18px; border: 0; text-align: left;
+            background: var(--color-surface, #fff); color: var(--color-text); text-decoration: none; font: inherit; font-weight: 800; font-size: 15px; cursor: pointer;
+            box-shadow: 0 1px 2px rgba(6, 46, 36, .05), 0 4px 14px rgba(6, 46, 36, .06); }
+        .cr-ic { width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; flex: none; }
+        .cr-stats { padding: 6px 18px; margin-bottom: 16px; }
+        .cr-row { display: flex; align-items: center; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--color-border); }
+        .cr-row:last-child { border-bottom: 0; }
+        .cr-row .cr-ic { width: 38px; height: 38px; border-radius: 11px; }
+        .cr-t { flex: 1; min-width: 0; font-weight: 700; font-size: 15px; }
+        .cr-t small { display: block; font-weight: 500; font-size: 12.5px; color: var(--color-text-secondary); }
+        .cr-row strong { font-size: 17px; font-weight: 900; white-space: nowrap; }
+        .cr-cols { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; align-items: start; }
+        .cr-fold-h { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0; border: 0; background: none;
+            font: inherit; color: inherit; text-align: left; cursor: pointer; min-height: 32px; }
+        .cr-fold-h h3 { margin: 0; }
+        .cr-chev { flex: none; color: var(--color-text-secondary); transition: transform .2s ease; transform: rotate(90deg); }
+        .cr-fold.open .cr-chev { transform: rotate(-90deg); }
+        .cr-fold-b { margin-top: 12px; }
+        .cr-close { width: 100%; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 54px; border-radius: 16px;
+            border: 2px solid var(--color-danger); background: #fff; color: #B42828; font: inherit; font-weight: 800; font-size: 16px; cursor: pointer; }
+        .cr-close:hover { background: #FDECEC; }
+        @media (max-width: 860px) {
+            .cr-acts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .cr-cols { grid-template-columns: minmax(0, 1fr); }
+            .cr-hero-big { font-size: 38px; }
+        }
+    </style>
 </div>

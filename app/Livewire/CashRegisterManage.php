@@ -21,7 +21,6 @@ class CashRegisterManage extends Component
     /** Billetage : nombre de billets/pièces par clé de CashRegister::DENOMINATIONS */
     public array $counts = [];
     public bool $directEntry = false;
-    public bool $showJournal = true;
 
     const DISCREPANCY_THRESHOLD = 500;
 
@@ -158,6 +157,26 @@ class CashRegisterManage extends Component
             ->whereNull('closed_at')
             ->latest('opened_at')
             ->first();
+    }
+
+    /** Fonds de départ : les billets mis dans le tiroir s'additionnent (le premier remplace le montant). */
+    public bool $countingOpening = false;
+
+    public function addOpeningBill(int $bill): void
+    {
+        if (! in_array($bill, \App\Models\Payment::BILLS, true)) {
+            return;
+        }
+
+        $start = $this->countingOpening ? $this->openingAmount : 0;
+        $this->countingOpening = true;
+        $this->openingAmount = min($start + $bill, 100000000);
+    }
+
+    public function setOpening(int $amount): void
+    {
+        $this->countingOpening = $amount === 0;
+        $this->openingAmount = max(0, min($amount, 100000000));
     }
 
     public function openRegister()

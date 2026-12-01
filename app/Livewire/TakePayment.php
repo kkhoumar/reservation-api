@@ -58,7 +58,7 @@ class TakePayment extends Component
 
     public function getOrderProperty()
     {
-        return Order::with(['items.product', 'items.offeredBy', 'discountedBy', 'restaurantTable'])->findOrFail($this->orderId);
+        return Order::with(['items.product.category', 'items.offeredBy', 'discountedBy', 'restaurantTable', 'server'])->findOrFail($this->orderId);
     }
 
     protected function paymentTotal(): int

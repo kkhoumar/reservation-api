@@ -12,12 +12,11 @@
             </span>
 
             @if (\App\Models\CashRegister::canOpen(auth()->user()))
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; margin-top: 12px;">
-                    <div style="flex: 1 1 150px; min-width: 0;">
-                        <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 5px; color: #6B4A12;">Fonds de départ (FCFA)</label>
-                        <x-money-input model="openingAmount" :empty="0" placeholder="0" style="width: 100%; font-size: 17px;" />
-                    </div>
-                    <button wire:click="openRegisterHere" class="btn btn-primary" style="flex: 1 1 180px; justify-content: center;">
+                <div style="margin-top: 12px;">
+                    <label style="font-size: 13px; font-weight: 700; display: block; margin-bottom: 5px; color: #6B4A12;">Fonds de départ (FCFA)</label>
+                    <x-money-input model="openingAmount" :empty="0" placeholder="0" style="width: 100%; font-size: 20px; font-weight: 800; margin-bottom: 10px;" />
+                    @include('livewire.partials.cash-pad', ['add' => 'addOpeningBill', 'chips' => [['Effacer', 'setOpening(0)', false]]])
+                    <button wire:click="openRegisterHere" class="btn btn-primary" style="width: 100%; justify-content: center; margin-top: 12px; min-height: 50px;">
                         Ouvrir la caisse
                     </button>
                 </div>

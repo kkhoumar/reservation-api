@@ -53,6 +53,7 @@ trait CollectsPayment
         }
 
         $this->mixed = false;
+        $this->countingBills = false;
         $this->mobileAmount = null;
         $this->paymentMethod = $method;
         $this->updatedPaymentMethod($method);
@@ -63,6 +64,7 @@ trait CollectsPayment
     public function chooseMixed(): void
     {
         $this->mixed = true;
+        $this->countingBills = false;
 
         if ($this->paymentMethod === 'cash') {
             $this->paymentMethod = 'wave';
@@ -76,9 +78,53 @@ trait CollectsPayment
     /** Boutons des billets : « compte juste » ou le billet tendu par le client. */
     public function setCashReceived(int $amount): void
     {
+        $this->countingBills = false;
         $this->amountReceived = max(0, min($amount, 100000000));
     }
 
+    /**
+     * Les billets touchés un par un s'additionnent (2 × 5 000 = 10 000).
+     * Le premier billet touché remplace le montant proposé.
+     */
+    public bool $countingBills = false;
+
+    public function addBill(int $bill): void
+    {
+        if (! in_array($bill, Payment::BILLS, true)) {
+            return;
+        }
+
+        $start = $this->countingBills ? (int) $this->amountReceived : 0;
+        $this->countingBills = true;
+        $this->amountReceived = min($start + $bill, 100000000);
+    }
+
+    /** « Effacer » : on recompte les billets depuis zéro. */
+    public function clearCash(): void
+    {
+        $this->countingBills = true;
+        $this->amountReceived = 0;
+    }
+
+    /** Fonds de départ : les billets mis dans le tiroir s'additionnent aussi. */
+    public bool $countingOpening = false;
+
+    public function addOpeningBill(int $bill): void
+    {
+        if (! in_array($bill, Payment::BILLS, true)) {
+            return;
+        }
+
+        $start = $this->countingOpening ? (int) $this->openingAmount : 0;
+        $this->countingOpening = true;
+        $this->openingAmount = min($start + $bill, 100000000);
+    }
+
+    public function setOpening(int $amount): void
+    {
+        $this->countingOpening = $amount === 0;
+        $this->openingAmount = max(0, min($amount, 100000000));
+    }
     /** Choisir un opérateur : par défaut, tout est payé par Mobile Money. */
     public function updatedPaymentMethod(string $value): void
     {

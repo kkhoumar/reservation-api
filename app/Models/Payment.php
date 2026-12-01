@@ -33,6 +33,18 @@ class Payment extends Model
 
     public const MOBILE_METHODS = ['wave', 'orange_money', 'mtn_momo', 'moov_money'];
 
+    /** Pièce et billets en circulation (FCFA), du plus petit au plus grand : boutons « billets » de la caisse. */
+    public const BILLS = [500, 1000, 2000, 5000, 10000];
+
+    /** Couleur de chaque mode de paiement sur les boutons de la caisse (couleurs seulement, aucun logo). */
+    public const METHOD_COLORS = [
+        'cash' => ['#1F7A4D', '#FFFFFF'],
+        'wave' => ['#1DA1E8', '#FFFFFF'],
+        'orange_money' => ['#FF7900', '#FFFFFF'],
+        'mtn_momo' => ['#FFCB05', '#10231D'],
+        'moov_money' => ['#0A5FB4', '#FFFFFF'],
+    ];
+
     protected $fillable = [
         'order_id', 'user_id', 'payment_method',
         'amount_due', 'amount_received', 'change_given', 'mobile_amount',
