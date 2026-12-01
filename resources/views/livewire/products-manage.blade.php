@@ -501,7 +501,8 @@
         .pm-item.off .pm-tile { filter: grayscale(1); opacity: .6; }
         .pm-img { margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 14px; }
         .pm-img-head { display: flex; align-items: center; gap: 14px; }
-        .pm-img-big { width: 96px; height: 96px; flex: none; }
+        .pm-img-big { width: 96px; height: 96px; flex: none; border-radius: 20px; }
+        .pm-img-big img { object-fit: contain; background: #fff; }
         @media (max-width: 360px) { .pm-img-big { width: 80px; height: 80px; } }
         .pm-img-txt { min-width: 0; flex: 1; } .pm-img-txt strong { display: block; font-size: 14px; }
         .pm-img-txt > span { display: block; font-size: 12.5px; color: var(--color-text-secondary); margin-top: 1px; }

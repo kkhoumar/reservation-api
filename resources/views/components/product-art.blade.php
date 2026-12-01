@@ -32,7 +32,9 @@
 @endphp
 <span {{ $attributes->merge(['class' => 'part' . ($url ? ' has-photo' : '')]) }} style="--c: {{ $color }}; --bg: {{ ProductIcon::tint($color) }};">
     @if ($url)
-        <img src="{{ $url }}" alt="" loading="lazy" decoding="async">
+        {{-- Le produit en entier (jamais coupé), sur un fond fait de la même photo floutée --}}
+        <img class="part-fill" src="{{ $url }}" alt="" loading="lazy" decoding="async" aria-hidden="true">
+        <img class="part-photo" src="{{ $url }}" alt="" loading="lazy" decoding="async">
     @else
         <span class="part-spot" aria-hidden="true"></span>
         <svg class="part-draw" viewBox="0 0 64 64" aria-hidden="true">

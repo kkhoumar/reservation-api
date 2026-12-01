@@ -1,6 +1,7 @@
 {{--
     Choix d'une photo de profil : le téléphone la recadre en carré et la réduit
     à 320 px (environ 20 Ko) avant l'envoi. Rapide même en 3G.
+    Photo d'un produit : gardée entière (pas de recadrage), 800 px au plus grand côté.
     Utilisation : x-data="avatarPicker('savePhoto')"  (méthode Livewire qui reçoit l'image)
 --}}
 <script>
@@ -23,13 +24,36 @@
                 this.busy = true;
                 this.error = '';
                 try {
-                    const dataUrl = await this.shrink(file, 320);
+                    // Photo d'un produit : on la garde entière (la bouteille ne doit pas être coupée)
+                    const dataUrl = /Product/.test(method) ? await this.fit(file, 800) : await this.shrink(file, 320);
                     const message = await this.$wire[method](...args, dataUrl);
                     if (message) this.error = message; else this.preview = dataUrl;
                 } catch (e) {
                     this.error = 'La photo n\'a pas pu être envoyée. Réessayez.';
                 }
                 this.busy = false;
+            },
+
+            // Réduit sans recadrer : le plus grand côté fait au plus « max » pixels
+            fit(file, max) {
+                return new Promise((resolve, reject) => {
+                    const url = URL.createObjectURL(file);
+                    const img = new Image();
+                    img.onload = () => {
+                        const ratio = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight));
+                        const w = Math.max(32, Math.round(img.naturalWidth * ratio)), h = Math.max(32, Math.round(img.naturalHeight * ratio));
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w; canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+                        ctx.imageSmoothingQuality = 'high';
+                        ctx.drawImage(img, 0, 0, w, h);
+                        URL.revokeObjectURL(url);
+                        resolve(canvas.toDataURL('image/jpeg', 0.82));
+                    };
+                    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+                    img.src = url;
+                });
             },
 
             shrink(file, size) {

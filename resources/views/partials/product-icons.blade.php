@@ -96,7 +96,10 @@
 
     /* Grande image d'un produit : fond de sa couleur, dessin avec le nom sur l'étiquette, ou sa photo */
     .part { position: relative; display: grid; place-items: center; overflow: hidden; background: var(--bg, #EEF4F1); }
-    .part > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+    .part > img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .part > .part-fill { object-fit: cover; filter: blur(14px) saturate(1.1); transform: scale(1.2); opacity: .6; }
+    .part > .part-photo { object-fit: contain; }
+    .part.has-photo { background: #fff; }
     .part-spot { position: absolute; width: 84%; aspect-ratio: 1; max-height: 92%; border-radius: 50%; background: rgba(255, 255, 255, .55); }
     .part-draw { position: relative; width: 86%; height: 86%; display: block; filter: drop-shadow(0 6px 7px rgba(0, 0, 0, .17)); }
 </style>
