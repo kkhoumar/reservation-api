@@ -30,31 +30,39 @@
         .new-order .cat-title span { font-size: 12px; color: var(--color-text-secondary); }
 
         /* Cartes produits : toute la carte se touche */
-        .new-order .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin-bottom: 8px; }
-        .new-order .pc { position: relative; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; min-height: 104px;
-            text-align: left; padding: 14px; border-radius: 16px; cursor: pointer; font: inherit; color: var(--color-text);
-            background: var(--color-surface, #fff); border: 1.5px solid var(--color-border); box-shadow: var(--shadow-sm);
+        .new-order .pgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; margin-bottom: 8px; }
+        .new-order .pc { position: relative; display: flex; flex-direction: column; padding: 0; overflow: hidden;
+            text-align: left; border-radius: 20px; cursor: pointer; font: inherit; color: var(--color-text);
+            background: var(--color-surface, #fff); border: 2px solid transparent; box-shadow: 0 2px 4px rgba(6,46,36,.05), 0 6px 16px rgba(6,46,36,.07);
             transition: border-color .15s ease, background .15s ease, box-shadow .15s ease, transform .12s ease; -webkit-user-select: none; user-select: none; }
         .new-order .pc:hover { border-color: var(--color-primary-300); }
         .new-order .pc:active:not(:disabled) { transform: scale(.96); }
-        .new-order .pc.on { border-color: var(--color-primary); background: linear-gradient(180deg, #fff, var(--color-mint, #EAF4F0)); box-shadow: 0 6px 18px rgba(11,77,60,.14); }
-        .new-order .pc .pimg { margin-bottom: -4px; }
-        .new-order .pc:disabled .pimg { filter: grayscale(1); opacity: .55; }
-        .new-order .pc .pn { font-weight: 700; font-size: 15px; line-height: 1.25; padding-right: 22px; }
-        .new-order .pc .pp { display: flex; align-items: flex-end; justify-content: space-between; gap: 6px; }
-        .new-order .pc .price { font-weight: 800; font-size: 15px; color: var(--color-accent); white-space: nowrap; }
-        .new-order .pc .stock { font-size: 11px; font-weight: 700; color: var(--color-accent-dark, #A84A1C); background: var(--color-warning-bg, #FFF4E5); padding: 2px 7px; border-radius: 999px; white-space: nowrap; }
-        .new-order .pc .plus { position: absolute; top: 10px; right: 10px; width: 24px; height: 24px; border-radius: 8px; display: grid; place-items: center;
-            color: var(--color-primary); background: var(--color-mint, #EAF4F0); transition: opacity .15s ease; }
-        .new-order .pc.on .plus { opacity: 0; }
-        .new-order .pc .q { position: absolute; top: -9px; right: -9px; min-width: 30px; height: 30px; padding: 0 8px; border-radius: 999px;
-            display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #fff; background: var(--color-accent);
-            border: 3px solid var(--color-bg); box-shadow: 0 4px 10px rgba(210,98,42,.35); }
+        .new-order .pc.on { border-color: var(--color-primary); box-shadow: 0 10px 24px rgba(11,77,60,.22); }
+        .new-order .pc.on .pc-body { background: var(--color-mint, #EAF4F0); }
+        /* La grande image : tout le haut de la carte */
+        .new-order .pc-art { width: 100%; aspect-ratio: 6 / 5; }
+        .new-order .pc-body { display: flex; flex-direction: column; gap: 4px; padding: 10px 12px 12px; transition: background .15s ease; }
+        .new-order .pc .pn { font-weight: 800; font-size: 16px; line-height: 1.2; }
+        .new-order .pc .pp { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 38px; }
+        .new-order .pc .price { font-weight: 900; font-size: 17px; color: var(--color-accent-dark, #B5501D); white-space: nowrap; }
+        .new-order .pc .plus { flex: none; width: 38px; height: 38px; border-radius: 12px; display: grid; place-items: center;
+            color: var(--color-primary); background: var(--color-mint, #EAF4F0); transition: background .15s ease, color .15s ease; }
+        .new-order .pc.on .plus { background: var(--color-primary); color: #fff; }
+        /* Badges posés sur l'image */
+        .new-order .pc .vol { position: absolute; top: 9px; left: 9px; font-size: 12.5px; font-weight: 800; color: var(--color-text); background: #fff;
+            padding: 3px 9px; border-radius: 999px; box-shadow: 0 1px 3px rgba(0,0,0,.1); }
+        .new-order .pc .q { position: absolute; top: 8px; right: 8px; min-width: 36px; height: 36px; padding: 0 9px; border-radius: 999px; box-sizing: border-box;
+            display: grid; place-items: center; font-weight: 900; font-size: 17px; color: #fff; background: var(--color-accent);
+            border: 3px solid #fff; box-shadow: 0 4px 10px rgba(210,98,42,.4); }
+        .new-order .pc .stock { position: absolute; left: 9px; bottom: 9px; font-size: 12px; font-weight: 800; color: #8A3B12; background: #FFF4E5;
+            padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
+        .new-order .pc .out { position: absolute; font-size: 13px; font-weight: 900; color: #fff; background: #B42828; padding: 6px 13px; border-radius: 999px; transform: rotate(-8deg); white-space: nowrap; }
         .new-order .pc.bump .q { animation: no-pop .32s var(--tap); }
         .new-order .pc.shake { animation: no-shake .38s ease; border-color: var(--color-danger); }
-        .new-order .pc:disabled { cursor: not-allowed; opacity: .55; box-shadow: none; background: var(--color-bg); }
+        .new-order .pc:disabled { cursor: not-allowed; box-shadow: none; background: var(--color-bg); border-color: var(--color-border); }
+        .new-order .pc:disabled .part-draw, .new-order .pc:disabled .part > img { filter: grayscale(1); opacity: .4; }
+        .new-order .pc:disabled .pn { color: var(--color-text-secondary); }
         .new-order .pc:disabled .price { color: var(--color-text-secondary); text-decoration: line-through; }
-        .new-order .pc .out { font-size: 11px; font-weight: 700; color: var(--color-danger); background: var(--color-danger-bg); padding: 2px 7px; border-radius: 999px; }
         @keyframes no-pop { 0% { transform: scale(.6); } 60% { transform: scale(1.25); } 100% { transform: scale(1); } }
         @keyframes no-shake { 0%,100% { transform: translateX(0); } 20%,60% { transform: translateX(-6px); } 40%,80% { transform: translateX(6px); } }
 
@@ -103,8 +111,7 @@
             .new-order .no-grid { grid-template-columns: minmax(0, 1fr); }
             .new-order .cart { position: static; }
             .new-order .cats { top: 56px; }
-            .new-order .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-            .new-order .pc { min-height: 96px; padding: 12px; }
+            .new-order .pgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
             .new-order.has-items { padding-bottom: 92px; }
             .new-order .order-bar {
                 display: flex; align-items: center; gap: 12px;
@@ -171,27 +178,37 @@
                             // Plat sans suivi de stock : pas de limite (999), sauf « fini pour aujourd'hui »
                             $left = $product->sellableQuantity() ?? 999;
                         @endphp
+                        @php $vol = \App\Support\ProductIcon::volume((string) $product->name); @endphp
                         @if ($left <= 0)
                             <button type="button" class="pc" disabled wire:key="pc-{{ $product->id }}-{{ $q }}-0">
-                                @if ($q)<span class="q">{{ $q }}</span>@endif
-                                <x-product-icon :product="$product" :category="$category" size="56" photo-size="64" class="pimg" />
-                                <span class="pn">{{ $product->name }}</span>
-                                <span class="pp"><span class="price">{{ $fcfa($product->selling_price) }} F</span><span class="out">{{ $product->isSoldOutToday() ? 'Fini aujourd\'hui' : 'Épuisé' }}</span></span>
+                                <x-product-art :product="$product" :category="$category" class="pc-art">
+                                    @if ($vol)<span class="vol">{{ $vol }}</span>@endif
+                                    @if ($q)<span class="q">{{ $q }}</span>@endif
+                                    <span class="out">{{ $product->isSoldOutToday() ? 'Fini aujourd\'hui' : 'Épuisé' }}</span>
+                                </x-product-art>
+                                <span class="pc-body">
+                                    <span class="pn">{{ $product->name }}</span>
+                                    <span class="pp"><span class="price">{{ $fcfa($product->selling_price) }} F</span></span>
+                                </span>
                             </button>
                         @else
                             <button type="button" class="pc" wire:key="pc-{{ $product->id }}-{{ $q }}-{{ $left }}"
                                     :class="{ on: count({{ $q }}, {{ $product->id }}) > 0 }"
                                     @click="add({{ $product->id }}, {{ (int) $product->selling_price }}, {{ $left }}, $el, @js($product->name))"
                                     aria-label="Ajouter {{ $product->name }}">
-                                <span class="plus" aria-hidden="true"><x-icon name="plus" size="14" stroke="2.6" /></span>
-                                <span class="q" x-cloak x-show="count({{ $q }}, {{ $product->id }}) > 0" x-text="count({{ $q }}, {{ $product->id }})">{{ $q }}</span>
-                                <x-product-icon :product="$product" :category="$category" size="56" photo-size="64" class="pimg" />
-                                <span class="pn">{{ $product->name }}</span>
-                                <span class="pp">
-                                    <span class="price">{{ $fcfa($product->selling_price) }} F</span>
+                                <x-product-art :product="$product" :category="$category" class="pc-art">
+                                    @if ($vol)<span class="vol">{{ $vol }}</span>@endif
+                                    <span class="q" x-cloak x-show="count({{ $q }}, {{ $product->id }}) > 0" x-text="count({{ $q }}, {{ $product->id }})">{{ $q }}</span>
                                     @if ($product->isLowStock())
                                         <span class="stock">Plus que {{ $left }}</span>
                                     @endif
+                                </x-product-art>
+                                <span class="pc-body">
+                                    <span class="pn">{{ $product->name }}</span>
+                                    <span class="pp">
+                                        <span class="price">{{ $fcfa($product->selling_price) }} F</span>
+                                        <span class="plus" aria-hidden="true"><x-icon name="plus" size="18" stroke="3" /></span>
+                                    </span>
                                 </span>
                             </button>
                         @endif

@@ -38,6 +38,98 @@ class ProductIcon
         'sucrerie' => 'coca|fanta|sprite|top|pepsi|schweppes|tonic|youzou|sucreries?|sodas?|orangina|vimto|7 ?up|cola|limonade|softs?',
     ];
 
+    /**
+     * Couleur reconnaissable d'après le nom (Castel rouge, Guinness noire…), utilisée
+     * quand le dessin est choisi automatiquement. Couleurs seulement : aucun logo.
+     */
+    private const NAME_COLORS = [
+        'castel' => '#A11F2B',
+        'guinness' => '#1C1C1C',
+        'beaufort' => '#24477F',
+        'heineken|tuborg|carlsberg|becks?|flag' => '#1F6B3B',
+        'coca|cola|pepsi' => '#C62D2D',
+        'fanta|orangina' => '#E8811F',
+        'sprite|7 ?up|limonade' => '#2E9B4A',
+        'schweppes|tonic' => '#D9A21B',
+        'bissap' => '#9B1B4A',
+        'gingembre|gnamakoudji' => '#C8961E',
+        'red ?bull|energy|booster' => '#2F5DA8',
+    ];
+
+    /** Mots qui ne disent pas quel produit c'est : on ne les écrit pas sur l'étiquette. */
+    private const LABEL_SKIP = ['eau', 'eaux', 'jus', 'de', 'du', 'des', 'la', 'le', 'les', 'l', 'd', 'au', 'a', 'maison',
+        'grande', 'grand', 'petite', 'petit', 'bouteille', 'biere', 'bieres', 'canette', 'sucrerie', 'soda', 'gm', 'pm', 'verre', 'pression'];
+
+    /** Fond pâle de la couleur du produit, derrière son grand dessin. */
+    public static function tint(string $hex, float $white = 0.82): string
+    {
+        $hex = ltrim($hex, '#');
+        if (strlen($hex) !== 6 || ! ctype_xdigit($hex)) {
+            return '#EEF4F1';
+        }
+
+        $mix = fn (int $c) => (int) round($c + (255 - $c) * $white);
+
+        return sprintf('#%02X%02X%02X', $mix(hexdec(substr($hex, 0, 2))), $mix(hexdec(substr($hex, 2, 2))), $mix(hexdec(substr($hex, 4, 2))));
+    }
+
+    /** Couleur du dessin : celle du nom quand on la connaît (dessin automatique), sinon celle du dessin. */
+    public static function colorFor(string $key, string $name, bool $chosen = false): string
+    {
+        if (! $chosen && $key !== 'plat') {
+            $text = self::normalize($name);
+            foreach (self::NAME_COLORS as $words => $color) {
+                if (preg_match('/(?<![a-z0-9])(' . $words . ')(?![a-z0-9])/', $text)) {
+                    return $color;
+                }
+            }
+        }
+
+        return self::color($key);
+    }
+
+    /** Mot écrit sur l'étiquette : « Coca-Cola 33 cl » → COCA, « Eau Awa » → AWA. */
+    public static function labelText(string $name): string
+    {
+        $words = preg_split('/[\s\-\/\'’.,()]+/u', trim($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $kept = [];
+        $fallback = null;
+
+        foreach ($words as $word) {
+            $plain = self::normalize($word);
+            if (preg_match('/\d/', $plain) || in_array($plain, ['cl', 'ml', 'l', 'litre', 'litres'], true)) {
+                continue;
+            }
+            if (in_array($plain, self::LABEL_SKIP, true)) {
+                $fallback ??= $word;
+
+                continue;
+            }
+            $kept[] = $word;
+        }
+
+        // Un nom très court se lit mieux avec le mot suivant : « Red Bull » → RED BULL
+        $text = $kept[0] ?? (string) $fallback;
+        if (isset($kept[1]) && mb_strlen($text) <= 3 && mb_strlen($text . ' ' . $kept[1]) <= 8) {
+            $text .= ' ' . $kept[1];
+        }
+        $text = Str::upper($text);
+
+        return mb_strlen($text) > 8 ? mb_substr($text, 0, 7) . '.' : $text;
+    }
+
+    /** Contenance lue dans le nom : « Bock 65cl » → 65 cl, « Awa 1,5 L » → 1,5 L. */
+    public static function volume(string $name): ?string
+    {
+        if (preg_match('/(\d+(?:[.,]\d+)?)\s*(cl|ml|l|litres?)(?![a-z])/i', $name, $m)) {
+            $unit = strtolower($m[2]);
+
+            return str_replace('.', ',', $m[1]) . ' ' . ($unit === 'cl' || $unit === 'ml' ? $unit : 'L');
+        }
+
+        return null;
+    }
+
     public static function isValid(?string $key): bool
     {
         return $key !== null && array_key_exists($key, self::ICONS);

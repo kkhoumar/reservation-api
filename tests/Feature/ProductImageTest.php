@@ -175,4 +175,56 @@ class ProductImageTest extends TestCase
         Livewire::test(NewOrder::class, ['table' => $table->id])->assertSeeHtml('#pi-biere')->assertSeeHtml('#pi-plat');
         $this->get(route('products.manage'))->assertOk()->assertSee('id="pi-biere"', false);
     }
+
+    public function test_le_nom_ecrit_sur_l_etiquette_et_la_contenance(): void
+    {
+        $etiquettes = [
+            'Coca-Cola 33 cl' => 'COCA',
+            'Eau Awa 1,5 L' => 'AWA',
+            'Bock 65cl' => 'BOCK',
+            'Jus de bissap' => 'BISSAP',
+            'Bissap maison' => 'BISSAP',
+            'Guinness' => 'GUINNESS',
+            'Red Bull 25 cl' => 'RED BULL',
+            'Doppel Munich' => 'DOPPEL',
+            'Schweppes tonic' => 'SCHWEPP.',
+            'Vin rouge' => 'VIN',
+            'Grande Castel' => 'CASTEL',
+            'Bière' => 'BIÈRE',
+        ];
+        foreach ($etiquettes as $nom => $attendu) {
+            $this->assertSame($attendu, ProductIcon::labelText($nom), $nom);
+        }
+
+        $this->assertSame('65 cl', ProductIcon::volume('Bock 65cl'));
+        $this->assertSame('1,5 L', ProductIcon::volume('Eau Awa 1.5l'));
+        $this->assertSame('33 cl', ProductIcon::volume('Coca-Cola 33 CL'));
+        $this->assertNull(ProductIcon::volume('Flag'));
+        $this->assertNull(ProductIcon::volume('Garba 1000'));
+    }
+
+    public function test_la_couleur_suit_le_nom_sauf_si_le_patron_a_choisi_le_dessin(): void
+    {
+        $this->assertSame('#A11F2B', ProductIcon::colorFor('biere_brune', 'Castel 65 cl'));
+        $this->assertSame('#1C1C1C', ProductIcon::colorFor('biere_brune', 'Guinness'));
+        $this->assertSame(ProductIcon::color('biere_brune'), ProductIcon::colorFor('biere_brune', 'Castel', chosen: true));
+        $this->assertSame(ProductIcon::color('plat'), ProductIcon::colorFor('plat', 'Poulet coca'));
+        $this->assertSame('#FFFFFF', ProductIcon::tint('#000000', 1.0));
+        $this->assertMatchesRegularExpression('/^#[0-9A-F]{6}$/', ProductIcon::tint('#5A2F17'));
+    }
+
+    public function test_les_cartes_de_commande_montrent_la_grande_image_avec_le_nom(): void
+    {
+        $this->actingAs($this->patron);
+        $this->produit('Castel 65 cl', $this->boissons, ['stock_quantity' => 10]);
+        $this->produit('Flag', $this->boissons, ['stock_quantity' => 0]);
+        $table = \App\Models\RestaurantTable::factory()->create(['restaurant_id' => $this->maquis->id, 'label' => 'Table 1']);
+
+        Livewire::test(NewOrder::class, ['table' => $table->id])
+            ->assertSeeHtml('class="part pc-art"')
+            ->assertSeeHtml('>CASTEL</text>')
+            ->assertSeeHtml('<span class="vol">65 cl</span>')
+            ->assertSeeHtml('--c: #A11F2B')
+            ->assertSee('Épuisé');
+    }
 }

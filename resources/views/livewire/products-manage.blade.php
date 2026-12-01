@@ -302,7 +302,7 @@
                     <tbody>
                         @foreach ($category->products as $product)
                             <tr style="border-bottom: 1px solid var(--color-border);" x-show="has([@js($product->name)])">
-                                <td style="padding: 12px 20px; font-weight: 600;"><span style="display: inline-flex; align-items: center; gap: 12px;"><x-product-icon :product="$product" :category="$category" size="44" photo-size="48" />{{ $product->name }}</span></td>
+                                <td style="padding: 12px 20px; font-weight: 600;"><span style="display: inline-flex; align-items: center; gap: 14px;"><x-product-art :product="$product" :category="$category" :label="false" class="pm-tile" />{{ $product->name }}</span></td>
                                 <td style="padding: 12px 20px; color: var(--color-text-secondary);"><div>
                                     {{ number_format($product->selling_price, 0, ',', ' ') }} FCFA
                                     @if ($product->cost_price !== null)
@@ -359,7 +359,7 @@
                         @endphp
                         <div class="pm-item {{ $product->is_available ? '' : 'off' }}" wire:key="pmi-{{ $product->id }}" x-show="has([@js($product->name)])">
                             <button type="button" class="pm-main" wire:click="editProduct({{ $product->id }})" aria-label="Modifier {{ $product->name }}">
-                                <x-product-icon :product="$product" :category="$category" size="52" class="pm-ava" />
+                                <x-product-art :product="$product" :category="$category" :label="false" class="pm-tile pm-ava" />
                                 <span class="pm-txt">
                                     <span class="pm-name">{{ $product->name }}</span>
                                     <span class="pm-meta">
@@ -497,6 +497,8 @@
         .pm-main { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 14px 4px 14px 16px; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
         .pm-main:active { background: var(--color-bg); }
         .pm-ava { flex-shrink: 0; }
+        .pm-tile { flex: none; width: 60px; height: 60px; border-radius: 16px; }
+        .pm-item.off .pm-tile { filter: grayscale(1); opacity: .6; }
         .pm-img { margin-bottom: 14px; padding: 12px 14px; border: 1px solid var(--color-border); border-radius: 14px; }
         .pm-img-head { display: flex; align-items: center; gap: 14px; }
         .pm-img-big { width: 96px; height: 96px; flex: none; }
